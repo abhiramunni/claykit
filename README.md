@@ -31,3 +31,5 @@ One self-contained `index.html` — no backend, no signup, no build step. State 
 ## License
 
 MIT — see `LICENSE`.
+
+Built as one of three helpful web apps shipped on 2026-12-20.
