@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClayKit — Pottery That Comes Out the Size You Planned</title>
+<meta name="description" content="A friendly pottery studio companion: clay shrinkage calculator, kiln cone and firing schedule planner, glaze recipe scaler, piece tracker and troubleshooting. No signup.">
+<meta property="og:title" content="ClayKit — Pottery, Planned Properly">
+<meta property="og:description" content="Throw it bigger on purpose. ClayKit works out shrinkage, firing time, kiln cost and glaze grams.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="claykit-hero.webp">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#faf3e7;--paper2:#f1e3cb;--ink:#2b1a10;--ink2:#6b4c33;--bronze:#a9712f;--amber:#e8a33d;--terra:#c05a2e;--rust:#8f3a1c;--card:#fffaf0;--line:#e2cfae;--dark:#221106;--shadow:0 18px 44px rgba(64,36,10,.16);--r:22px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;overflow-x:hidden}
+::selection{background:var(--amber);color:var(--dark)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:6px}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;line-height:1.08}
+img{display:block;max-width:100%}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+/* intro */
+#intro{position:fixed;inset:0;z-index:90;background:radial-gradient(120% 90% at 50% 0%,#4a2a12 0%,var(--dark) 62%);color:#f7ead2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;transition:opacity .6s ease,visibility .6s;cursor:pointer}
+#intro.hide{opacity:0;visibility:hidden;pointer-events:none}
+#intro .rings{position:absolute;width:min(78vmin,560px);height:min(78vmin,560px);border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 34px,rgba(232,163,61,.16) 34px 36px);animation:spin 26s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#introTitle{position:relative;font-size:clamp(46px,9vw,80px);font-weight:800}
+#introTitle span{display:inline-block;opacity:0;animation:rise .7s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+#introSub{position:relative;letter-spacing:.34em;text-transform:uppercase;font-size:11px;color:#e9c98f;animation:rise .8s .5s ease both}
+#introBar{position:relative;width:min(260px,60vw);height:4px;border-radius:99px;background:rgba(247,234,210,.22);overflow:hidden}
+#introBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--terra));border-radius:99px;animation:fill 3.4s linear both}
+@keyframes fill{to{width:100%}}
+#introSkip{position:relative;background:none;border:1px solid rgba(247,234,210,.4);color:#f7ead2;border-radius:99px;padding:7px 18px;font-size:13px}
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(34,17,6,.94);backdrop-filter:blur(10px);color:#f7ead2}
+.nav{display:flex;align-items:center;gap:14px;padding:12px 0}
+.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-weight:800;font-size:22px;color:#f7ead2;text-decoration:none}
+.logoMark{width:38px;height:38px;border-radius:50%;background:repeating-radial-gradient(circle,#c05a2e 0 5px,#e8a33d 5px 7px,#8f3a1c 7px 12px);animation:spin 14s linear infinite;flex:none}
+.navLinks{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.navLinks a{color:#e9c98f;text-decoration:none;font-size:13.5px;font-weight:600;padding:7px 11px;border-radius:99px}
+.navLinks a:hover{background:rgba(232,163,61,.18);color:#fff}
+/* hero: the wheel */
+.hero{padding:52px 0 40px;background:radial-gradient(900px 480px at 85% -10%,#f3ddba 0%,transparent 60%)}
+.heroGrid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.eyebrow{letter-spacing:.3em;text-transform:uppercase;font-size:11px;font-weight:800;color:var(--terra)}
+.hero h1{font-size:clamp(38px,5.6vw,62px);font-weight:800;margin:12px 0 14px}
+.hero h1 em{color:var(--terra);font-style:normal}
+.hero p.lead{font-size:17px;color:var(--ink2);max-width:52ch}
+.heroCtas{display:flex;gap:12px;margin:24px 0;flex-wrap:wrap}
+.btn{background:var(--terra);color:#fff7ea;border:none;border-radius:99px;padding:13px 24px;font-weight:700;box-shadow:var(--shadow);transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--bronze);box-shadow:none}
+.stats{display:flex;gap:26px;flex-wrap:wrap}
+.stat b{font-family:Fraunces,serif;font-size:26px;display:block}
+.stat span{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em}
+.wheelWrap{position:relative;justify-self:center;width:min(460px,88vw);aspect-ratio:1}
+.wheelRing{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 30px,rgba(169,113,47,.28) 30px 32px);animation:spin 40s linear infinite}
+.wheelPhoto{position:absolute;inset:9%;border-radius:50%;overflow:hidden;box-shadow:var(--shadow);border:8px solid var(--card)}
+.wheelPhoto img{width:100%;height:100%;object-fit:cover;animation:kenburns 18s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.14) translate(-2%,2%)}}
+.wheelBadge{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);background:var(--dark);color:#f7ead2;border-radius:99px;padding:9px 18px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:var(--shadow)}
+.wheelBadge b{color:var(--amber)}
+/* sections */
+section{padding:54px 0}
+.secHead{display:flex;gap:18px;align-items:flex-start;margin-bottom:26px}
+.secNum{flex:none;width:58px;height:58px;border-radius:50%;background:repeating-radial-gradient(circle,#c05a2e 0 7px,#e8a33d 7px 9px,#8f3a1c 9px 16px);color:#fff7ea;display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-weight:800;font-size:20px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.secHead h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+.secHead p{color:var(--ink2);max-width:68ch;margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:26px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+label.f{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+label.f:first-child{margin-top:0}
+.hint{font-size:12.5px;color:var(--ink2);font-weight:400}
+input[type=number],input[type=text],input[type=date],select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fffdf7;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--terra)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.chip{border:1.5px solid var(--line);background:#fffdf7;border-radius:99px;padding:8px 15px;font-weight:600;font-size:13.5px;transition:all .15s}
+.chip:hover{border-color:var(--bronze)}
+.chip.on{background:var(--terra);border-color:var(--terra);color:#fff7ea}
+.bigNum{font-family:Fraunces,serif;font-size:clamp(40px,6vw,58px);font-weight:800;color:var(--rust);line-height:1}
+.resultBox{background:linear-gradient(150deg,#2e1808,#4a2a12);color:#f7ead2;border-radius:var(--r);padding:26px;box-shadow:var(--shadow)}
+.resultBox .bigNum{color:var(--amber)}
+.resultBox p{color:#e9c98f}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.kv div{background:rgba(247,234,210,.08);border:1px solid rgba(247,234,210,.16);border-radius:16px;padding:14px}
+.kv b{font-family:Fraunces,serif;font-size:22px;display:block;color:#fff7ea}
+.kv span{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:#e9c98f}
+.barCompare{margin-top:20px}
+.barRow{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:13px;font-weight:600}
+.barRow span{width:86px;flex:none}
+.barTrack{flex:1;height:20px;background:var(--paper2);border-radius:99px;overflow:hidden}
+.barFill{height:100%;border-radius:99px;transition:width .6s cubic-bezier(.2,.9,.25,1)}
+.warn{background:#fdf0e2;border:1px solid #eec39a;color:#7a3c14;border-radius:14px;padding:12px 16px;font-size:14px;margin-top:16px}
+.modeToggle{display:flex;background:var(--paper2);border-radius:99px;padding:4px;gap:4px}
+.modeToggle button{flex:1;border:none;background:transparent;border-radius:99px;padding:10px;font-weight:700;font-size:14px;color:var(--ink2)}
+.modeToggle button.on{background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(64,36,10,.15)}
+/* cones */
+.coneGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cone{border:1.5px solid var(--line);background:#fffdf7;border-radius:18px;padding:16px 10px;text-align:center;transition:all .15s}
+.cone:hover{transform:translateY(-3px);border-color:var(--bronze)}
+.cone.on{background:linear-gradient(160deg,#c05a2e,#8f3a1c);color:#fff7ea;border-color:transparent}
+.cone b{font-family:Fraunces,serif;font-size:26px;display:block}
+.cone span{font-size:12.5px;opacity:.85}
+.timeline{margin-top:20px}
+.tlRow{display:flex;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.tlRow:last-child{border-bottom:none}
+.tlDot{flex:none;width:34px;height:34px;border-radius:50%;background:var(--paper2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--rust)}
+.tlRow b{display:block}
+.tlRow p{font-size:13.5px;color:var(--ink2)}
+.tlRow .when{margin-left:auto;font-weight:800;color:var(--terra);white-space:nowrap}
+/* glaze */
+.glazeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.glaze{border:1.5px solid var(--line);background:#fffdf7;border-radius:18px;padding:18px;text-align:left;transition:all .15s}
+.glaze:hover{transform:translateY(-3px)}
+.glaze.on{border-color:var(--terra);box-shadow:var(--shadow)}
+.sw{width:44px;height:44px;border-radius:12px;margin-bottom:10px;box-shadow:inset 0 -8px 14px rgba(0,0,0,.18)}
+.glaze b{font-family:Fraunces,serif;font-size:18px;display:block}
+.glaze span{font-size:13px;color:var(--ink2)}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:14.5px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2)}
+td.g{text-align:right;font-weight:800;font-family:Fraunces,serif;font-size:17px}
+th.g{text-align:right}
+/* shelf */
+.shelfGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.piece{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.piece::before{content:"";position:absolute;top:0;left:0;right:0;height:8px;background:linear-gradient(90deg,var(--terra),var(--amber))}
+.piece h3{font-size:20px;margin:6px 0 2px}
+.piece .meta{font-size:13px;color:var(--ink2)}
+.stagePill{display:inline-block;background:var(--paper2);color:var(--rust);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.stageBar{display:flex;gap:4px;margin:14px 0}
+.stageBar i{flex:1;height:6px;border-radius:99px;background:var(--paper2)}
+.stageBar i.done{background:var(--terra)}
+.piece .row{display:flex;gap:8px;margin-top:12px}
+.smallBtn{border:1.5px solid var(--bronze);background:transparent;border-radius:99px;padding:8px 16px;font-weight:700;font-size:13px}
+.smallBtn.solid{background:var(--terra);border-color:var(--terra);color:#fff7ea}
+.smallBtn.danger{border-color:#d8a48a;color:var(--rust)}
+.empty{border:2px dashed var(--line);border-radius:var(--r);padding:36px;text-align:center;color:var(--ink2)}
+.flatBand{border-radius:28px;overflow:hidden;position:relative;box-shadow:var(--shadow)}
+.flatBand img{width:100%;height:340px;object-fit:cover;animation:kenburns 20s ease-in-out infinite alternate}
+.flatBand figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 28px 22px;background:linear-gradient(transparent,rgba(34,17,6,.88));color:#f7ead2;font-family:Fraunces,serif;font-size:clamp(20px,3vw,28px);font-weight:650}
+/* trouble + guides */
+.accGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.acc button{width:100%;background:none;border:none;text-align:left;padding:18px 20px;font-family:Fraunces,serif;font-weight:650;font-size:18px;display:flex;justify-content:space-between;gap:12px;color:var(--ink)}
+.acc .body{display:none;padding:0 20px 18px;color:var(--ink2);font-size:14.5px}
+.acc.open .body{display:block}
+.acc .body b{color:var(--ink)}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.check:last-child{border-bottom:none}
+.check input{width:20px;height:20px;accent-color:var(--terra);flex:none;margin-top:2px}
+.check.done span{text-decoration:line-through;color:var(--ink2)}
+footer{background:var(--dark);color:#e9c98f;padding:44px 0;margin-top:20px}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,80px);background:var(--dark);color:#f7ead2;border-radius:99px;padding:13px 24px;font-weight:700;z-index:80;transition:transform .4s cubic-bezier(.2,.9,.25,1.2);box-shadow:var(--shadow);max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+#coach{position:fixed;inset:0;z-index:70;background:rgba(34,17,6,.55);display:none;align-items:flex-end;justify-content:center;padding:20px}
+#coach.show{display:flex}
+.coachCard{background:var(--card);border-radius:26px;padding:28px;max-width:480px;width:100%;box-shadow:var(--shadow);animation:rise .45s ease both}
+.coachCard h3{font-size:24px;margin-bottom:8px}
+.coachCard p{color:var(--ink2)}
+.coachDots{display:flex;gap:6px;margin:18px 0}
+.coachDots i{width:26px;height:6px;border-radius:99px;background:var(--paper2)}
+.coachDots i.on{background:var(--terra)}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:880px){.heroGrid,.split,.accGrid{grid-template-columns:1fr}.glazeGrid,.shelfGrid{grid-template-columns:1fr 1fr}.coneGrid{grid-template-columns:repeat(2,1fr)}.navLinks{display:none}}
+@media(max-width:560px){.glazeGrid,.shelfGrid{grid-template-columns:1fr}.kv{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="intro" role="button" aria-label="Skip intro" tabindex="0">
+  <div class="rings"></div>
+  <div id="introTitle" aria-label="ClayKit"></div>
+  <div id="introSub">Throw it bigger, on purpose</div>
+  <div id="introBar"><i></i></div>
+  <button id="introSkip" type="button">Tap to skip</button>
+</div>
+
+<header><div class="wrap nav">
+  <a class="logo" href="#top"><span class="logoMark"></span>ClayKit</a>
+  <nav class="navLinks">
+    <a href="#shrink">Shrinkage</a><a href="#kiln">Kiln</a><a href="#glaze">Glaze</a><a href="#shelf">Shelf</a><a href="#fix">Fix it</a><a href="#guides">Guides</a>
+  </nav>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap heroGrid">
+  <div>
+    <div class="eyebrow">Your pottery studio companion</div>
+    <h1>Clay shrinks. <em>Plan for it,</em> and the mug fits.</h1>
+    <p class="lead">Every pot comes out of the kiln smaller than it went in. ClayKit tells you how big to throw today for the size you want after firing — plus kiln schedules, firing costs, glaze grams and a shelf for every piece.</p>
+    <div class="heroCtas">
+      <button class="btn" type="button" data-goto="#shrink">Size my next piece</button>
+      <button class="btn ghost" type="button" data-goto="#kiln">Plan a firing</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statClays">6</b><span>clay bodies</span></div>
+      <div class="stat"><b id="statCones">8</b><span>kiln cones</span></div>
+      <div class="stat"><b id="statPieces">0 pieces</b><span>on your shelf</span></div>
+    </div>
+  </div>
+  <div class="wheelWrap">
+    <div class="wheelRing"></div>
+    <div class="wheelPhoto"><img class="heroImg" src="claykit-hero.webp" alt="Hands shaping terracotta clay on a pottery wheel in golden light" onerror="this.style.display='none'"></div>
+    <div class="wheelBadge">Stoneware shrinks about <b>12%</b> — throw 11.4 cm for a 10 cm mug</div>
+  </div>
+</div></div>
+
+<section id="shrink"><div class="wrap">
+  <div class="secHead reveal"><div class="secNum">1</div><div>
+    <h2>Shrinkage studio</h2>
+    <p>Clay loses water as it dries, then tightens again in the kiln. Pick your clay, tell ClayKit the finished size you want, and throw to the wet size it gives you. <span class="hint">Shrinkage rates are typical ranges — your clay bag label wins if it lists one.</span></p>
+  </div></div>
+  <div class="split">
+    <div class="card reveal">
+      <label class="f">Your clay</label>
+      <div class="chips" id="clayChips"></div>
+      <p class="hint" id="clayNote"></p>
+      <label class="f">Shrinkage rate <span class="hint">— drag to match your clay bag</span></label>
+      <input type="range" id="shrinkRange" min="4" max="18" step="0.5" value="12">
+      <div class="hint"><b id="shrinkVal">12%</b> total shrinkage, wet to fired</div>
+      <label class="f">Which way round?</label>
+      <div class="modeToggle" id="modeToggle">
+        <button type="button" data-mode="target" class="on">I want a finished size</button>
+        <button type="button" data-mode="wet">I already threw it</button>
+      </div>
+      <label class="f" id="sizeLabel">Finished size you want (cm)</label>
+      <input type="number" id="sizeInput" min="0.5" max="200" step="0.1" value="10">
+      <label class="f">Quick pieces <span class="hint">— tap one to load its usual finished size</span></label>
+      <div class="chips" id="piecePresets"></div>
+    </div>
+    <div class="resultBox reveal">
+      <div class="eyebrow" style="color:#e9c98f" id="resultLabel">Throw it this big, wet</div>
+      <div class="bigNum" id="resultSize">11.4 cm</div>
+      <p id="resultExplain"></p>
+      <div class="kv">
+        <div><b id="kvWet">11.4 cm</b><span>Wet, on the wheel</span></div>
+        <div><b id="kvDry">10.7 cm</b><span>Bone dry, approx</span></div>
+        <div><b id="kvFired">10.0 cm</b><span>After firing</span></div>
+        <div><b id="kvLost">1.4 cm</b><span>Total shrink</span></div>
+      </div>
+      <div class="barCompare">
+        <div class="barRow"><span>Wet</span><div class="barTrack"><div class="barFill" id="barWet" style="background:#c05a2e;width:100%"></div></div></div>
+        <div class="barRow"><span>Bone dry</span><div class="barTrack"><div class="barFill" id="barDry" style="background:#e8a33d;width:94%"></div></div></div>
+        <div class="barRow"><span>Fired</span><div class="barTrack"><div class="barFill" id="barFired" style="background:#a9712f;width:88%"></div></div></div>
+      </div>
+      <p class="hint" style="color:#e9c98f;margin-top:14px">Rule of thumb: about 55% of the shrink happens while drying, the rest in the kiln. Lids and matching sets: throw every part in the same session, from the same clay.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="kiln" style="background:var(--paper2)"><div class="wrap">
+  <div class="secHead reveal"><div class="secNum">2</div><div>
+    <h2>Kiln room</h2>
+    <p>A cone is not just a temperature — it measures heat-work, how much heat the clay has soaked up. Pick the cone your clay and glaze are made for, and ClayKit builds a gentle schedule and prices the firing.</p>
+  </div></div>
+  <div class="split">
+    <div class="card reveal">
+      <label class="f">Target cone</label>
+      <div class="coneGrid" id="coneGrid"></div>
+      <p class="hint" id="coneNote" style="margin-top:10px"></p>
+      <label class="f">Slow ramp to 600 °C (°C per hour) <span class="hint">— gentle through steam and quartz inversion</span></label>
+      <input type="number" id="rampSlow" min="30" max="300" step="10" value="100">
+      <label class="f">Fast ramp after 600 °C (°C per hour)</label>
+      <input type="number" id="rampFast" min="50" max="400" step="10" value="150">
+      <label class="f">Hold at top (minutes)</label>
+      <input type="number" id="holdMin" min="0" max="60" step="5" value="10">
+    </div>
+    <div class="card reveal">
+      <div class="eyebrow">Your firing</div>
+      <div class="bigNum" id="fireHours">10.1 hours</div>
+      <p id="fireExplain" style="color:var(--ink2)"></p>
+      <div class="timeline" id="fireTimeline"></div>
+      <label class="f">Kiln power (kW)</label>
+      <input type="number" id="kilnKw" min="0.5" max="30" step="0.5" value="3">
+      <label class="f">Electricity price (₹ per unit / kWh)</label>
+      <input type="number" id="unitPrice" min="1" max="40" step="0.5" value="8">
+      <label class="f">Pieces in this load</label>
+      <input type="number" id="loadPieces" min="1" max="500" step="1" value="12">
+      <div class="warn" id="fireCost"></div>
+      <p class="hint" style="margin-top:10px">Cost assumes the elements cycle about 65% of the time. Cooling is free but slow — do not open a hot kiln; wait until it reads under 100 °C.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="glaze"><div class="wrap">
+  <div class="secHead reveal"><div class="secNum">3</div><div>
+    <h2>Glaze lab</h2>
+    <p>Six starter recipes, scaled to any batch size. Weigh dry, add water slowly to a single-cream consistency, sieve twice, and always fire a test tile first — glaze is chemistry, and your kiln has opinions.</p>
+  </div></div>
+  <div class="glazeGrid reveal" id="glazeGrid"></div>
+  <div class="split" style="margin-top:24px">
+    <div class="card reveal">
+      <label class="f">Batch size — dry grams total</label>
+      <input type="number" id="batchGrams" min="50" max="20000" step="50" value="1000">
+      <div class="chips">
+        <button type="button" class="chip" data-batch="200">Test 200 g</button>
+        <button type="button" class="chip" data-batch="1000">Bucket 1 kg</button>
+        <button type="button" class="chip" data-batch="5000">Studio 5 kg</button>
+      </div>
+      <p class="hint" id="glazeNote" style="margin-top:12px"></p>
+      <div class="warn">Colourants like cobalt and copper are added on top of the base recipe, as a percentage of the dry batch. Wear a proper respirator when weighing dry glaze — silica dust is a real lung hazard.</div>
+    </div>
+    <div class="card reveal">
+      <h3 class="serif" id="glazeTitle" style="font-size:22px">Recipe</h3>
+      <table><thead><tr><th>Ingredient</th><th class="g">%</th><th class="g">Weigh</th></tr></thead>
+      <tbody id="glazeRows"></tbody></table>
+      <p class="hint" id="glazeWater" style="margin-top:12px"></p>
+    </div>
+  </div>
+  <figure class="flatBand reveal" style="margin-top:28px">
+    <img class="flatImg" src="claykit-flatlay.webp" alt="Pottery tools and amber glaze test tiles on a wooden studio table" onerror="this.style.display='none'">
+    <figcaption>Test tiles first. Every single time.</figcaption>
+  </figure>
+</div></section>
+
+<section id="shelf" style="background:var(--paper2)"><div class="wrap">
+  <div class="secHead reveal"><div class="secNum">4</div><div>
+    <h2>The drying shelf</h2>
+    <p>Every piece, stage by stage: wet, leather-hard, bone dry, bisque, glazed, finished. Tap advance as your work moves along. Saved on this device only.</p>
+  </div></div>
+  <div class="card reveal" style="margin-bottom:24px">
+    <div class="split" style="gap:16px">
+      <div><label class="f">Piece name</label><input type="text" id="pieceName" placeholder="e.g. Speckled breakfast bowl" maxlength="60"></div>
+      <div><label class="f">Clay</label><select id="pieceClay"></select></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+      <button class="btn" type="button" id="addPiece">Put it on the shelf</button>
+      <button class="btn ghost" type="button" id="removeSamples">Remove samples</button>
+      <button class="btn ghost" type="button" id="copySummary">Copy shelf summary</button>
+    </div>
+  </div>
+  <div class="shelfGrid" id="shelfGrid"></div>
+  <div class="empty" id="shelfEmpty" style="display:none">Your shelf is empty. Throw something, then add it above — future you will thank present you.</div>
+</div></section>
+
+<section id="fix"><div class="wrap">
+  <div class="secHead reveal"><div class="secNum">5</div><div>
+    <h2>Why did it do that?</h2>
+    <p>The eight classic pottery heartbreaks, what causes them, and how to dodge them next time. Tap a problem.</p>
+  </div></div>
+  <div class="accGrid reveal" id="troubleGrid"></div>
+</div></section>
+
+<section id="guides" style="background:var(--paper2)"><div class="wrap">
+  <div class="secHead reveal"><div class="secNum">6</div><div>
+    <h2>Studio guides &amp; safety</h2>
+    <p>Plain-language notes for the bench, and the safety list that keeps a home studio a healthy one.</p>
+  </div></div>
+  <div class="split">
+    <div class="accGrid reveal" id="guideGrid" style="grid-template-columns:1fr"></div>
+    <div class="card reveal">
+      <h3 class="serif" style="font-size:22px;margin-bottom:6px">Studio safety checklist</h3>
+      <p class="hint" id="safetyProgress"></p>
+      <div id="safetyList"></div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <button class="smallBtn danger" type="button" id="eraseAll">Erase all my data</button>
+      </div>
+      <p class="hint" style="margin-top:12px">ClayKit is a planning helper, not a kiln manual. Follow your kiln and clay makers instructions, and test every new clay and glaze combination on tiles before committing good work.</p>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><b class="serif" style="font-size:20px;color:#f7ead2">ClayKit</b><div style="font-size:13px">Throw it bigger, on purpose. No signup, your shelf lives on this device.</div></div>
+  <div style="font-size:13px">Made for home studios · Cone temperatures are approximate heat-work equivalents</div>
+</div></footer>
+
+<div id="coach" role="dialog" aria-modal="true"><div class="coachCard">
+  <h3 class="serif" id="coachTitle"></h3><p id="coachBody"></p>
+  <div class="coachDots" id="coachDots"></div>
+  <div style="display:flex;gap:10px;justify-content:space-between">
+    <button class="smallBtn" type="button" id="coachSkip">Skip tour</button>
+    <button class="btn" type="button" id="coachNext">Next</button>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n,d){return Number(n).toFixed(d===undefined?1:d)}
+var toastTimer=null;
+function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
+
+/* ---------- data ---------- */
+var CLAYS=[
+ {id:"earthenware",name:"Earthenware",shrink:7,note:"Low-fire, porous, warm reds and creams. Shrinks the least — kind to beginners and big planters."},
+ {id:"terracotta",name:"Terracotta",shrink:9,note:"The classic flower-pot clay. Lovely colour, still porous after firing, so not for holding soup."},
+ {id:"raku",name:"Raku clay",shrink:10,note:"Groggy and shock-proof for rapid raku firing. Open body, moderate shrink."},
+ {id:"stoneware",name:"Stoneware",shrink:12,note:"The everyday workhorse for mugs and bowls. Vitrifies hard and food-safe at cone 6 and up."},
+ {id:"porcelain",name:"Porcelain",shrink:14,note:"White, translucent, demanding. Shrinks the most — throw noticeably bigger and dry it slowly."},
+ {id:"paperclay",name:"Paper clay",shrink:8,note:"Clay with paper fibre mixed in. Forgiving for joins and repairs, shrinks less than plain stoneware."}
+];
+var PRESETS=[
+ {name:"Espresso cup",cm:6},{name:"Mug",cm:9},{name:"Breakfast bowl",cm:14},
+ {name:"Dinner plate",cm:26},{name:"Planter",cm:18},{name:"Vase",cm:20}
+];
+var CONES=[
+ {cone:"06",temp:999,use:"Earthenware glaze, bisque"},
+ {cone:"04",temp:1063,use:"Earthenware, bright colours"},
+ {cone:"02",temp:1102,use:"Mid earthenware"},
+ {cone:"1",temp:1154,use:"Low stoneware"},
+ {cone:"4",temp:1186,use:"Stoneware, softer glazes"},
+ {cone:"6",temp:1222,use:"The home-studio favourite"},
+ {cone:"8",temp:1271,use:"High stoneware"},
+ {cone:"10",temp:1305,use:"Porcelain, reduction firing"}
+];
+var GLAZES=[
+ {name:"Glossy Studio White",cone:"Cone 6",color:"linear-gradient(150deg,#fff8ea,#e8d9bd)",note:"A dependable white that shows speckled clay through it. Two dips for full cover.",
+  items:[["Feldspar (potash)",40],["Silica",30],["Whiting",20],["Kaolin",10]]},
+ {name:"Honey Amber",cone:"Cone 6",color:"linear-gradient(150deg,#e8a33d,#9c5a1e)",note:"Warm transparent amber, pools darker in texture. Beautiful over iron-rich clay.",
+  items:[["Feldspar (soda)",45],["Silica",25],["Whiting",15],["Red iron oxide",8],["Kaolin",7]]},
+ {name:"Tenmoku Night",cone:"Cone 6-10",color:"linear-gradient(150deg,#3a2415,#120a05)",note:"Near-black breaking to rust on edges. Thin where you want the break, thick where you do not.",
+  items:[["Feldspar (potash)",50],["Silica",25],["Whiting",15],["Red iron oxide",10]]},
+ {name:"Soft Celadon",cone:"Cone 6",color:"linear-gradient(150deg,#cfe0cf,#8fae94)",note:"Pale jade green, loves carved porcelain. Keep it food-safe thin inside bowls.",
+  items:[["Feldspar (soda)",42],["Silica",28],["Whiting",18],["Kaolin",10],["Copper carbonate",2]]},
+ {name:"Matte Cream",cone:"Cone 6",color:"linear-gradient(150deg,#f3e7d3,#d9c39c)",note:"Satin-matte cream, gentle on the hand. Matte glazes can mark with cutlery — test first.",
+  items:[["Feldspar (potash)",35],["Silica",20],["Dolomite",20],["Kaolin",15],["Whiting",10]]},
+ {name:"Iron Red",cone:"Cone 6",color:"linear-gradient(150deg,#b84a26,#6e2410)",note:"Rusty red with darker pooling. Slow cooling deepens the red crystals.",
+  items:[["Feldspar (soda)",48],["Silica",22],["Whiting",14],["Red iron oxide",12],["Kaolin",4]]}
+];
+var STAGES=["Wet","Leather-hard","Bone dry","Bisque","Glazed","Finished"];
+var TROUBLE=[
+ ["Cracks while drying","<b>Usual cause:</b> uneven thickness, or one part drying faster than another — rims and handles go first. <b>Fix:</b> dry slowly under loose plastic, keep walls even, and join handles at the same moisture as the pot."],
+ ["S-crack in the base","<b>Usual cause:</b> the base was left too thick, or not compressed enough on the wheel. <b>Fix:</b> compress the floor firmly with a rib, trim a defined foot, and dry the piece upside down once it can hold itself."],
+ ["Glaze crawling off in patches","<b>Usual cause:</b> dusty bisque, greasy fingerprints, or glaze applied too thick. <b>Fix:</b> rinse or wipe bisque, handle with clean hands, and aim for two thin dips rather than one heavy one."],
+ ["Pinholes and blisters","<b>Usual cause:</b> gases escaping late in the firing, often from a fast final ramp. <b>Fix:</b> slow the last 100 degrees, add a 10-minute hold at top temperature, and check the bisque was fired hot enough."],
+ ["Warped rims and oval plates","<b>Usual cause:</b> uneven walls, lifting a soft piece by its rim, or a kiln shelf that is not flat. <b>Fix:</b> lift with a board, dry plates flat and weighted lightly, and check shelves with a straight edge."],
+ ["Bloating — swollen, blistered clay","<b>Usual cause:</b> overfiring. The clay body itself is melting and trapping gas. <b>Fix:</b> drop a cone, shorten the hold, and confirm your clay is rated for the cone you fired."],
+ ["Shivering — glaze flaking off edges","<b>Usual cause:</b> glaze and clay shrink at different rates on cooling, so the glaze pops off sharp edges. <b>Fix:</b> this is a fit problem — change glaze or clay pairing, and round sharp rims."],
+ ["Dunting — cracks appearing as it cools","<b>Usual cause:</b> cooling too fast through 573 °C, where quartz in the clay changes size suddenly. <b>Fix:</b> keep the kiln closed and let it cool naturally; never prop the lid open early."]
+];
+var GUIDES=[
+ ["Centring without the wrestling","Brace your elbows into your body, cone the clay up and down twice, and use the heel of your hand, not fingertips. If it wobbles after a minute, cut it off and start fresh — clay is cheap, patience is not."],
+ ["How dry is bone dry?","Bone-dry clay feels room-temperature, not cool, against your cheek, and lightens in colour evenly. If it still feels cold, there is water inside — and water in a kiln becomes steam, and steam breaks pots."],
+ ["Bisque firing, explained","The first firing, usually cone 06 to 04, turns fragile dry clay into sturdy, porous bisque that drinks glaze evenly. It is the forgiving firing — but still ramp slowly to 600 °C."],
+ ["Glazing by dipping","Stir, check it coats a fingernail like single cream, dip for a slow count of three, shake once, and wipe the foot clean. Glaze on the foot welds your pot to the shelf."],
+ ["Food safety, honestly","A fully vitrified stoneware or porcelain with a well-fitted glaze is the safe choice for food. Matte, crackled and brightly coloured glazes deserve a lemon-juice test and caution — when in doubt, make it a vase."],
+ ["Reclaiming scrap clay","Dry scraps fully, slake them in water overnight, pour onto a plaster bat or pillowcase, and wedge when it stops sticking. Reclaimed clay is some of the best-throwing clay you will ever use."]
+];
+var SAFETY=[
+ "Respirator on when weighing dry glaze or mixing clay powder",
+ "Wet-clean the studio — never dry-sweep clay dust",
+ "Kiln on a non-flammable surface, clear of curtains and shelves",
+ "Ventilation running during every firing, and for an hour after",
+ "Never open the kiln above 100 °C, however curious you are",
+ "Glaze ingredients labelled, sealed, and away from food areas",
+ "Wash hands after glazing; no eating at the glaze table",
+ "Check kiln plug and cable for heat damage before each firing"
+];
+
+/* ---------- state ---------- */
+var KEY="claykit_v1";
+var state={clay:"stoneware",shrink:12,mode:"target",size:10,cone:"6",glaze:0,batch:1000,
+ pieces:[],samples:true,safety:{},seen:false};
+function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)}
+function seed(){
+ state.pieces=[
+  {id:"s1",name:"Speckled breakfast bowl",clay:"stoneware",stage:2,date:daysAgo(6),sample:true},
+  {id:"s2",name:"Terracotta herb planter",clay:"terracotta",stage:4,date:daysAgo(12),sample:true},
+  {id:"s3",name:"First porcelain cup",clay:"porcelain",stage:0,date:daysAgo(1),sample:true}
+ ];
+}
+function load(){
+ try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);for(var k in p)state[k]=p[k];return}}catch(e){}
+ seed();save();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+/* ---------- shrinkage ---------- */
+function shrinkCalc(size,shrink,mode){
+ var s=shrink/100,wet,fired;
+ if(mode==="target"){fired=size;wet=size/(1-s)}else{wet=size;fired=size*(1-s)}
+ var dry=wet-(wet-fired)*0.55;
+ return{wet:wet,dry:dry,fired:fired,lost:wet-fired};
+}
+function renderClays(){
+ $("#clayChips").innerHTML=CLAYS.map(function(c){
+  return '<button type="button" class="chip'+(state.clay===c.id?" on":"")+'" data-clay="'+c.id+'">'+esc(c.name)+' · '+c.shrink+'%</button>';
+ }).join("");
+ var clay=CLAYS.filter(function(c){return c.id===state.clay})[0];
+ $("#clayNote").textContent=clay?clay.note:"";
+ $("#pieceClay").innerHTML=CLAYS.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+"</option>"}).join("");
+}
+function renderShrink(){
+ var r=shrinkCalc(state.size,state.shrink,state.mode);
+ $("#shrinkVal").textContent=fmt(state.shrink,state.shrink%1?1:0)+"%";
+ $("#shrinkRange").value=state.shrink;
+ $("#sizeInput").value=state.size;
+ $$("#modeToggle button").forEach(function(b){b.classList.toggle("on",b.dataset.mode===state.mode)});
+ $("#sizeLabel").textContent=state.mode==="target"?"Finished size you want (cm)":"Wet size you threw (cm)";
+ $("#resultLabel").textContent=state.mode==="target"?"Throw it this big, wet":"It will finish at";
+ $("#resultSize").textContent=fmt(state.mode==="target"?r.wet:r.fired)+" cm";
+ $("#resultExplain").textContent=state.mode==="target"
+  ?"Throw to "+fmt(r.wet)+" cm today and it should land at "+fmt(r.fired)+" cm after firing — about "+fmt(r.lost)+" cm of shrink along the way."
+  :"Your "+fmt(r.wet)+" cm piece should finish near "+fmt(r.fired)+" cm, losing about "+fmt(r.lost)+" cm to drying and firing.";
+ $("#kvWet").textContent=fmt(r.wet)+" cm";$("#kvDry").textContent=fmt(r.dry)+" cm";
+ $("#kvFired").textContent=fmt(r.fired)+" cm";$("#kvLost").textContent=fmt(r.lost)+" cm";
+ $("#barWet").style.width="100%";
+ $("#barDry").style.width=(r.wet?r.dry/r.wet*100:0)+"%";
+ $("#barFired").style.width=(r.wet?r.fired/r.wet*100:0)+"%";
+}
+function renderPresets(){
+ $("#piecePresets").innerHTML=PRESETS.map(function(p){
+  return '<button type="button" class="chip" data-preset="'+p.cm+'">'+esc(p.name)+" "+p.cm+" cm</button>";
+ }).join("");
+}
+
+/* ---------- kiln ---------- */
+function fireCalc(temp,rampSlow,rampFast,hold){
+ var slowH=(600-25)/rampSlow, fastH=(temp-600)/rampFast, holdH=hold/60;
+ return{slowH:slowH,fastH:fastH,holdH:holdH,total:slowH+fastH+holdH};
+}
+function renderCones(){
+ $("#coneGrid").innerHTML=CONES.map(function(c){
+  return '<button type="button" class="cone'+(state.cone===c.cone?" on":"")+'" data-cone="'+c.cone+'"><b>'+c.cone+"</b><span>"+c.temp+" °C</span></button>";
+ }).join("");
+ var c=CONES.filter(function(x){return x.cone===state.cone})[0];
+ $("#coneNote").textContent="Cone "+c.cone+" — "+c.use+". Temperature shown is the approximate equivalent at a steady final ramp; the cone itself measures heat-work.";
+}
+function renderFire(){
+ var c=CONES.filter(function(x){return x.cone===state.cone})[0];
+ var rs=Math.max(30,Number($("#rampSlow").value)||100);
+ var rf=Math.max(50,Number($("#rampFast").value)||150);
+ var hold=Math.max(0,Number($("#holdMin").value)||0);
+ var f=fireCalc(c.temp,rs,rf,hold);
+ $("#fireHours").textContent=fmt(f.total)+" hours";
+ $("#fireExplain").textContent="Cone "+c.cone+" to about "+c.temp+" °C, plus slow natural cooling. Start in the morning and it is done by evening; open it tomorrow.";
+ var rows=[
+  ["1","Gentle climb","25 to 600 °C at "+rs+" °C/hour. Steam leaves safely, quartz inversion at 573 °C gets respect.",fmt(f.slowH)+" h"],
+  ["2","Working climb","600 to "+c.temp+" °C at "+rf+" °C/hour. Glaze melts and clay vitrifies.",fmt(f.fastH)+" h"],
+  ["3","Hold","Soak at top temperature so heat evens out through the load.",hold+" min"],
+  ["4","Cooling","Kiln off, lid closed. Let it fall below 100 °C on its own — dunting lives in rushed cooling.","overnight"]
+ ];
+ $("#fireTimeline").innerHTML=rows.map(function(r){
+  return '<div class="tlRow"><div class="tlDot">'+r[0]+'</div><div><b>'+r[1]+"</b><p>"+r[2]+'</p></div><div class="when">'+r[3]+"</div></div>";
+ }).join("");
+ var kw=Math.max(0.5,Number($("#kilnKw").value)||3);
+ var price=Math.max(0,Number($("#unitPrice").value)||0);
+ var pieces=Math.max(1,Number($("#loadPieces").value)||1);
+ var units=kw*f.total*0.65, cost=units*price;
+ $("#fireCost").innerHTML="About <b>"+fmt(units)+" units</b> of electricity, roughly <b>₹"+Math.round(cost)+"</b> for the load — near <b>₹"+fmt(cost/pieces,0)+" per piece</b> across "+pieces+" pieces.";
+ return f;
+}
+
+/* ---------- glaze ---------- */
+function glazeGrams(glaze,batch){
+ return glaze.items.map(function(it){return{name:it[0],pct:it[1],grams:batch*it[1]/100}});
+}
+function renderGlazes(){
+ $("#glazeGrid").innerHTML=GLAZES.map(function(g,i){
+  return '<button type="button" class="glaze'+(state.glaze===i?" on":"")+'" data-glaze="'+i+'"><span class="sw" style="background:'+g.color+';display:block"></span><b>'+esc(g.name)+"</b><span>"+esc(g.cone)+" · "+g.items.length+" ingredients</span></button>";
+ }).join("");
+ var g=GLAZES[state.glaze];
+ $("#glazeTitle").textContent=g.name+" — "+g.cone;
+ $("#glazeNote").textContent=g.note;
+ $("#batchGrams").value=state.batch;
+ var rows=glazeGrams(g,state.batch);
+ $("#glazeRows").innerHTML=rows.map(function(r){
+  return "<tr><td>"+esc(r.name)+'</td><td class="g">'+r.pct+'%</td><td class="g">'+fmt(r.grams,0)+" g</td></tr>";
+ }).join("");
+ $("#glazeWater").textContent="Start with about "+fmt(state.batch*0.75,0)+" ml of water for "+state.batch+" g dry, add the powder to the water, rest overnight, then adjust to single-cream consistency and sieve twice.";
+}
+
+/* ---------- shelf ---------- */
+function clayName(id){var c=CLAYS.filter(function(x){return x.id===id})[0];return c?c.name:id}
+function renderShelf(){
+ var grid=$("#shelfGrid");
+ $("#statPieces").textContent=state.pieces.length+(state.pieces.length===1?" piece":" pieces");
+ $("#shelfEmpty").style.display=state.pieces.length?"none":"block";
+ grid.innerHTML=state.pieces.map(function(p){
+  var days=Math.max(0,Math.floor((Date.now()-new Date(p.date+"T00:00:00").getTime())/86400000));
+  var bars=STAGES.map(function(s,i){return '<i class="'+(i<=p.stage?"done":"")+'"></i>'}).join("");
+  var next=p.stage<STAGES.length-1?STAGES[p.stage+1]:null;
+  return '<article class="piece"><span class="stagePill">'+esc(STAGES[p.stage])+"</span><h3>"+esc(p.name)+
+   '</h3><div class="meta">'+esc(clayName(p.clay))+" · started "+esc(p.date)+" · "+days+(days===1?" day":" days")+" ago</div>"+
+   '<div class="stageBar">'+bars+"</div>"+
+   '<div class="row">'+(next?'<button type="button" class="smallBtn solid" data-advance="'+p.id+'">Move to '+esc(next)+"</button>":'<span class="hint">Finished — sign it, photograph it, use it.</span>')+
+   '<button type="button" class="smallBtn danger" data-delete="'+p.id+'">Remove</button></div></article>';
+ }).join("");
+}
+
+/* ---------- trouble, guides, safety ---------- */
+function accHTML(list){
+ return list.map(function(it){
+  return '<div class="acc"><button type="button" class="accBtn">'+esc(it[0])+'<span aria-hidden="true">+</span></button><div class="body">'+it[1]+"</div></div>";
+ }).join("");
+}
+function renderSafety(){
+ $("#safetyList").innerHTML=SAFETY.map(function(s,i){
+  var done=!!state.safety[i];
+  return '<label class="check'+(done?" done":"")+'"><input type="checkbox" data-safety="'+i+'"'+(done?" checked":"")+'><span>'+esc(s)+"</span></label>";
+ }).join("");
+ var n=SAFETY.filter(function(s,i){return state.safety[i]}).length;
+ $("#safetyProgress").textContent=n+" of "+SAFETY.length+" in place"+(n===SAFETY.length?" — a studio to be proud of.":"");
+}
+
+/* ---------- coach ---------- */
+var COACH=[
+ ["Throw bigger, on purpose","Pick your clay in the Shrinkage studio and ClayKit tells you the wet size to throw for the finished size you actually want."],
+ ["Fire with a plan","Choose a cone in the Kiln room for a gentle schedule, total firing time and an honest electricity cost per piece."],
+ ["Keep every piece on the shelf","Log pieces stage by stage, scale glaze recipes to any batch, and check the Fix-it section when a pot misbehaves."]
+];
+var coachStep=0;
+function showCoach(step){
+ coachStep=step;
+ $("#coachTitle").textContent=COACH[step][0];
+ $("#coachBody").textContent=COACH[step][1];
+ $("#coachDots").innerHTML=COACH.map(function(c,i){return '<i class="'+(i===step?"on":"")+'"></i>'}).join("");
+ $("#coachNext").textContent=step===COACH.length-1?"Start making":"Next";
+ $("#coach").classList.add("show");
+}
+function endCoach(){state.seen=true;save();$("#coach").classList.remove("show")}
+
+/* ---------- events ---------- */
+function bind(){
+ document.addEventListener("click",function(e){
+  var t=e.target;
+  var goto=t.closest("[data-goto]");
+  if(goto){var el=$(goto.dataset.goto);if(el&&el.scrollIntoView)try{el.scrollIntoView({behavior:"smooth"})}catch(err){}}
+  var clayBtn=t.closest("[data-clay]");
+  if(clayBtn){state.clay=clayBtn.dataset.clay;var c=CLAYS.filter(function(x){return x.id===state.clay})[0];state.shrink=c.shrink;save();renderClays();renderShrink();toast(c.name+" — about "+c.shrink+"% shrinkage")}
+  var preset=t.closest("[data-preset]");
+  if(preset){state.mode="target";state.size=Number(preset.dataset.preset);save();renderShrink()}
+  var mode=t.closest("#modeToggle button");
+  if(mode){state.mode=mode.dataset.mode;save();renderShrink()}
+  var cone=t.closest("[data-cone]");
+  if(cone){state.cone=cone.dataset.cone;save();renderCones();renderFire()}
+  var glaze=t.closest("[data-glaze]");
+  if(glaze){state.glaze=Number(glaze.dataset.glaze);save();renderGlazes()}
+  var batch=t.closest("[data-batch]");
+  if(batch){state.batch=Number(batch.dataset.batch);save();renderGlazes()}
+  var adv=t.closest("[data-advance]");
+  if(adv){var p=state.pieces.filter(function(x){return x.id===adv.dataset.advance})[0];if(p&&p.stage<STAGES.length-1){p.stage++;save();renderShelf();toast(p.name+" is now "+STAGES[p.stage].toLowerCase())}}
+  var del=t.closest("[data-delete]");
+  if(del){state.pieces=state.pieces.filter(function(x){return x.id!==del.dataset.delete});save();renderShelf();toast("Piece removed from the shelf")}
+  var acc=t.closest(".accBtn");
+  if(acc){var box=acc.parentElement;var open=box.classList.toggle("open");acc.querySelector("span").textContent=open?"−":"+"}
+ });
+ $("#shrinkRange").addEventListener("input",function(){state.shrink=Number(this.value);save();renderShrink()});
+ $("#sizeInput").addEventListener("input",function(){var v=Number(this.value);if(v>0){state.size=v;save();renderShrink()}});
+ ["rampSlow","rampFast","holdMin","kilnKw","unitPrice","loadPieces"].forEach(function(id){
+  $("#"+id).addEventListener("input",renderFire);
+ });
+ $("#batchGrams").addEventListener("input",function(){var v=Number(this.value);if(v>0){state.batch=v;save();renderGlazes()}});
+ $("#addPiece").addEventListener("click",function(){
+  var name=$("#pieceName").value.trim();
+  if(!name){toast("Give the piece a name first");$("#pieceName").focus();return}
+  state.pieces.unshift({id:"p"+Date.now(),name:name,clay:$("#pieceClay").value,stage:0,date:new Date().toISOString().slice(0,10)});
+  $("#pieceName").value="";save();renderShelf();toast(name+" is on the shelf, wet and full of promise");
+ });
+ $("#removeSamples").addEventListener("click",function(){
+  var before=state.pieces.length;
+  state.pieces=state.pieces.filter(function(p){return !p.sample});state.samples=false;save();renderShelf();
+  toast(before===state.pieces.length?"No samples left to remove":"Samples removed — your own pieces are untouched");
+ });
+ $("#copySummary").addEventListener("click",function(){
+  var lines=["My ClayKit shelf ("+state.pieces.length+" pieces)"];
+  state.pieces.forEach(function(p){lines.push("- "+p.name+" · "+clayName(p.clay)+" · "+STAGES[p.stage]+" · since "+p.date)});
+  var text=lines.join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast("Shelf summary copied")},function(){toast(text)})}
+  else toast("Copy is not available in this browser");
+ });
+ $("#safetyList").addEventListener("change",function(e){
+  var i=e.target.dataset&&e.target.dataset.safety;
+  if(i!==undefined){state.safety[i]=e.target.checked;save();renderSafety()}
+ });
+ var eraseArmed=false;
+ $("#eraseAll").addEventListener("click",function(){
+  if(!eraseArmed){eraseArmed=true;this.textContent="Tap again to erase everything";setTimeout(function(){eraseArmed=false;$("#eraseAll").textContent="Erase all my data"},3500);return}
+  try{localStorage.removeItem(KEY)}catch(e){}
+  state={clay:"stoneware",shrink:12,mode:"target",size:10,cone:"6",glaze:0,batch:1000,pieces:[],samples:false,safety:{},seen:true};
+  save();renderAll();toast("All ClayKit data erased from this device");
+ });
+ $("#coachNext").addEventListener("click",function(){if(coachStep<COACH.length-1)showCoach(coachStep+1);else endCoach()});
+ $("#coachSkip").addEventListener("click",endCoach);
+ if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting)en.target.classList.add("in")})},{threshold:.12});
+  $$(".reveal").forEach(function(el){io.observe(el)});
+ }else{$$(".reveal").forEach(function(el){el.classList.add("in")})}
+}
+function renderAll(){
+ renderClays();renderPresets();renderShrink();renderCones();renderFire();
+ renderGlazes();renderShelf();renderSafety();
+ $("#troubleGrid").innerHTML=accHTML(TROUBLE);
+ $("#guideGrid").innerHTML=accHTML(GUIDES);
+ $("#statClays").textContent=CLAYS.length;
+ $("#statCones").textContent=CONES.length;
+}
+/* intro */
+function intro(){
+ var title="ClayKit";
+ $("#introTitle").innerHTML=title.split("").map(function(ch,i){
+  return '<span style="animation-delay:'+(i*0.09)+'s">'+ch+"</span>";
+ }).join("");
+ var quick=false;
+ try{quick=!!localStorage.getItem("claykit_visited");localStorage.setItem("claykit_visited","1")}catch(e){}
+ var done=false;
+ function hide(){if(done)return;done=true;$("#intro").classList.add("hide");
+  if(!state.seen)setTimeout(function(){showCoach(0)},450);}
+ $("#intro").addEventListener("click",hide);
+ setTimeout(hide,quick?900:3600);
+}
+load();bind();renderAll();intro();
+window.ClayKit={CLAYS:CLAYS,CONES:CONES,GLAZES:GLAZES,STAGES:STAGES,TROUBLE:TROUBLE,GUIDES:GUIDES,SAFETY:SAFETY,
+ shrinkCalc:shrinkCalc,fireCalc:fireCalc,glazeGrams:glazeGrams,
+ getState:function(){return state}};
+})();
+</script>
+</body>
+</html>
