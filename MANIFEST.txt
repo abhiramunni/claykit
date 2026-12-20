@@ -6,3 +6,5 @@ qa-test.js            50-assertion jsdom QA suite
 README.md             project readme
 CONES.md GLAZES.md SHRINKAGE.md SAFETY.md PRIVACY.md CONTRIBUTING.md CHANGELOG.md
 favicon.svg 404.html robots.txt sitemap.xml LICENSE MANIFEST.txt .nojekyll .gitignore
+
+Total: 18 uploaded files plus .nojekyll and .gitignore.
